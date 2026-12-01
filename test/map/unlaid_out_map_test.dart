@@ -14,16 +14,16 @@ import 'package:latlong2/latlong.dart';
 /// This happens whenever an app is launched straight into a deeper screen,
 /// for example from a deep link or a notification, with the map underneath.
 Widget _coveredMap(Widget map) => MaterialApp(
-      // Without `onGenerateRoute`, `MaterialApp` builds no `Navigator` and
-      // ignores `onGenerateInitialRoutes`.
-      onGenerateRoute: (_) => null,
-      onGenerateInitialRoutes: (_) => [
-        MaterialPageRoute<void>(builder: (_) => Scaffold(body: map)),
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('cover')),
-        ),
-      ],
-    );
+  // Without `onGenerateRoute`, `MaterialApp` builds no `Navigator` and
+  // ignores `onGenerateInitialRoutes`.
+  onGenerateRoute: (_) => null,
+  onGenerateInitialRoutes: (_) => [
+    MaterialPageRoute<void>(builder: (_) => Scaffold(body: map)),
+    MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('cover')),
+    ),
+  ],
+);
 
 Future<void> _uncover(WidgetTester tester) async {
   tester.state<NavigatorState>(find.byType(Navigator)).pop();
@@ -80,7 +80,7 @@ void main() {
         _coveredMap(
           ValueListenableBuilder(
             valueListenable: interactive,
-            builder: (_, isInteractive, __) => FlutterMap(
+            builder: (_, isInteractive, _) => FlutterMap(
               mapController: controller,
               options: MapOptions(
                 initialCenter: const LatLng(0, 0),
