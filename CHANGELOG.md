@@ -4,7 +4,7 @@ Please consider [donating](https://github.com/sponsors/fleaflet) or [contributin
 
 This CHANGELOG does not include every commit and/or PR - it is a hand picked selection of the ones that have an effect on most users. For a full list of changes, please check the GitHub repository releases/tags. We also release highlights for some releases on the docs site.
 
-## [8.4.0] - 2026/11/xx
+## [8.4.0] - 2026/12/01
 
 (including prerelease on 2026/09/02)
 
@@ -30,6 +30,7 @@ Contains the following user-affecting bug fixes:
 - Respect `InteractionOptions.rotationThreshold` even when not multi-finger gesture racing - [#2249](https://github.com/fleaflet/flutter_map/pull/2249) for [#2232](https://github.com/fleaflet/flutter_map/issues/2232)
 - Evict tile image from memory cache immediately on tile abort - [#2286](https://github.com/fleaflet/flutter_map/pull/2286)
 - Perform double-tap-drag zoom even after second tap is held still before drag - [#2251](https://github.com/fleaflet/flutter_map/pull/2251) for [#2246](https://github.com/fleaflet/flutter_map/issues/2246)
+- Prevent `LateInitializationError` when viewer state modified before layout - [#2294⁠](https://github.com/fleaflet/flutter_map/pull/2294) for [#2293](https://github.com/fleaflet/flutter_map/issues/2293)
 
 Many thanks to these contributors (in no particular order):
 
@@ -42,6 +43,7 @@ Many thanks to these contributors (in no particular order):
 - @JonasGrunau
 - @greensopinion
 - @HsukqiLee
+- @codeOfJannik
 - ... and all the maintainers
 
 ## [8.3.2] - 2026/08/27

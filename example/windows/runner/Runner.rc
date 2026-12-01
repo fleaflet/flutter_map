@@ -93,7 +93,7 @@ BEGIN
             VALUE "FileDescription", "flutter_map Demo" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "flutter_map Demo" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 flutter_map Authors & Maintainers. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2018-present, the flutter_map authors and maintainers. All rights reserved." "\0"
             VALUE "OriginalFilename", "flutter_map_demo.exe" "\0"
             VALUE "ProductName", "flutter_map Demo" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
