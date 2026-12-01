@@ -20,9 +20,8 @@ class MapControllerImpl extends ValueNotifier<_MapControllerState>
   /// does not exist yet.
   ///
   /// The viewer is created during layout, so a `FlutterMap` that has been
-  /// built but not laid out - for example one on a route that another route
-  /// covers from the first frame - has none, even though `onMapReady` has
-  /// already fired.
+  /// built but not laid out (for example, one on a route that another route
+  /// covers from the first frame) does not yet have one.
   MapInteractiveViewerState? _interactiveViewerState;
 
   Animation<LatLng>? _moveAnimation;
