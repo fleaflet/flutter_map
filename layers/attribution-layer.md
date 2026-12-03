@@ -1,4 +1,21 @@
-# Attribution Layer
+---
+noRobotsIndex: true
+tags:
+  - tag: deprecated
+    primary: true
+---
+
+# Attribution Widget
+
+{% hint style="danger" icon="trash-clock" %}
+## Replaced by [attribution-layers.md](attribution-layers.md "mention") since v8.4
+
+This is to allow flutter\_map to decouple from the Material design system to ensure it remains design agnostic, and avoid depending on `pkg:material_ui` in the next version.
+
+For more information about migration, see [#to-v8.4](../getting-started/new-in-v8.md#to-v8.4 "mention"). These widgets will be removed in the next breaking release.&#x20;
+{% endhint %}
+
+***
 
 Before publishing your app to users, you should credit any sources you use, according to their Terms of Service.
 

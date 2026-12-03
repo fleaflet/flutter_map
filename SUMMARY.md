@@ -11,7 +11,7 @@
 
 ## Getting Started
 
-* [🚀 What's New In v8.2?](getting-started/new-in-v8.md)
+* [🚀 What's New In v8.4?](getting-started/new-in-v8.md)
 * [Installation](getting-started/installation.md)
 
 ## Usage
@@ -37,7 +37,9 @@
 * [Polyline Layer](layers/polyline-layer.md)
 * [Circle Layer](layers/circle-layer.md)
 * [Overlay Image Layer](layers/overlay-image-layer.md)
-* [Attribution Layer](layers/attribution-layer.md)
+* [Scalebar Layer](layers/scalebar-layer.md)
+* [Attribution Widget](layers/attribution-layer.md)
+* [Attribution Layers](layers/attribution-layers.md)
 * [Layer Interactivity](layers/layer-interactivity/README.md)
   * [Hit Testing Behaviour](layers/layer-interactivity/hit-testing-behaviour.md)
 

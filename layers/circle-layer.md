@@ -2,11 +2,11 @@
 
 You can add circle areas to maps by making them out of a center coordinate and radius using `CircleLayer` and `CircleMarker`s.
 
+<figure><img src="../.gitbook/assets/ExampleCircle.png" alt=""><figcaption><p>An example <code>CircleMarker</code></p></figcaption></figure>
+
 {% embed url="https://pub.dev/documentation/flutter_map/latest/flutter_map/CircleLayer-class.html" %}
 
 {% embed url="https://pub.dev/documentation/flutter_map/latest/flutter_map/CircleMarker-class.html" %}
-
-<figure><img src="../.gitbook/assets/ExampleCircle.png" alt=""><figcaption><p>An example <code>CircleMarker</code></p></figcaption></figure>
 
 ```dart
 CircleLayer(

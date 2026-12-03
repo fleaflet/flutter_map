@@ -4,7 +4,7 @@ tags:
     primary: true
 ---
 
-# Tile Layer
+# Raster Tile Layer
 
 {% hint style="warning" %}
 ## You must comply with all the terms set by your tile server
@@ -21,7 +21,7 @@ The base layer of most maps is a `TileLayer`, which displays square raster image
 ```dart
 TileLayer(
   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  userAgentPackageName: /*'com.example.app'*/, // Add your app identifier
+  userAgentPackageName: /*'com.example.app'*/, // Add your own app identifier
   // + many other options
 ),
 ```

@@ -10,3 +10,7 @@
   label: BETA
   icon: flask
   color: cyan
+- tag: deprecated
+  label: DEPRECATED
+  icon: trash-clock
+  color: red

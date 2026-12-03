@@ -5,7 +5,7 @@ This does not apply to users using OpenStreetMap data through other tile servers
 {% endhint %}
 
 {% hint style="danger" %}
-## On non-web platforms, the inadequately identified requests to the public OpenStreetMap tile servers are blocked
+## On non-web platforms, inadequately identified requests to the public OpenStreetMap tile servers are blocked
 
 Due to excessive usage, requests where the 'User-Agent' header is inadequately set have been blocked by the OpenStreetMap Foundation (who operate the tile servers).
 
@@ -101,7 +101,7 @@ Check the OSM policy for all the adjustments you might need to make. Here's some
     There's also other options to implement caching or offline mapping to meet the requirements, and go beyond the capabilities of the built-in caching.
 *   **Add sufficient attribution**
 
-    <div data-gb-custom-block data-tag="hint" data-style="success" class="hint hint-success"><p>The <code>RichAttributionWidget</code> or <code>SimpleAttributionWidget</code> can both be used to setup attribution which looks great, is unintrusive, and is conforming - provided you add the necessary sources. See <a data-mention href="../layers/attribution-layer.md">attribution-layer.md</a> for more info and a simple code snippet you can add to meet the attribution requirement.</p></div>
+    <div data-gb-custom-block data-tag="hint" data-style="success" class="hint hint-success"><p>The <a data-mention href="../layers/attribution-layers.md">attribution-layers.md</a> can be used to easily setup attribution which looks great, is unintrusive, and is conforming - provided you add the necessary sources.</p></div>
 
     You can also add attribution in any other way that meets the requirements.
 *   **Set a more specific user-agent to identify your client**

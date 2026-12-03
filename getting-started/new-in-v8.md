@@ -4,11 +4,51 @@ tags:
     primary: true
 ---
 
-# 🚀 What's New In v8.2?
+# 🚀 What's New In v8.4?
 
-## Overview
+For all the changes, check out the CHANGELOG:
 
-Here's some highlights since v8.0:
+{% embed url="https://pub.dev/packages/flutter_map/changelog" %}
+
+We've listed some of the most important versions in v8 and their highlights here:
+
+{% updates format="full" %}
+{% update date="2026-12-01" tags="new" %}
+## v8.4 <a href="https://github.com/fleaflet/flutter_map/releases/tag/v8.4.0" class="button secondary medium" data-icon="tag">GitHub Release</a>
+
+{% hint style="success" icon="magnifying-glass-plus" %}
+## Smooth scroll zooming
+
+Users using a mouse scroll wheel to zoom the map now benefit from animated zooming! It can be customised or disabled through `InteractionOptions.scrollZoomOptions`.
+
+This behaviour will happen automatically on upgrade, unless the now-deprecated property `InteractionOptions.scrollWheelVelocity` was changed from its default.
+{% endhint %}
+
+{% hint style="success" icon="copyright" %}
+## New attribution layers
+
+The legacy `SimpleAttributionWidget` and `RichAttributionWidget` have been deprecated, and replaced by `SimpleAttributionLayer` and `ExpandableAttributionLayer`.
+
+This is to allow flutter\_map to decouple from the Material design system in v9. The new layers don't use Material, and the new expandable attribution layer is much more powerful, yet simpler and sleeker.
+
+Check out the migration instructions below.
+{% endhint %}
+
+{% hint style="success" icon="table-cells" %}
+## New default grid background
+
+The map now contains a `PlaceholderGridLayer` first by default, a layer which paints a grid pattern. The grid tries to automatically decide its colour based on the background colour, but this can be customised, along with all other aspects of the grid. This improves user experience while waiting for the map to load.
+
+The grid is not shown if the `MapOptions.backgroundColor` is transparent, or has been explicitly disabled with `MapOptions.backgroundGridOptions`.
+{% endhint %}
+{% endupdate %}
+
+{% update date="2025-07-10" %}
+## v8.2 <a href="https://github.com/fleaflet/flutter_map/releases/tag/v8.2.0" class="button secondary medium" data-icon="tag">GitHub Release</a>
+
+<details>
+
+<summary>Highlights from v8.2</summary>
 
 {% hint style="success" icon="box-arrow-down-arrow-up" %}
 ## **Automatically enabled lightweight built-in caching & aborting of in-flight HTTP requests for obsolete tiles**
@@ -59,35 +99,80 @@ This documentation has also had a bit of a renewal!
 * We've added some information about using flutter\_map with the OpenStreetMap public tile servers: [using-openstreetmap-direct.md](../tile-servers/using-openstreetmap-direct.md "mention").
 {% endhint %}
 
-{% hint style="warning" %}
-## Information will appear in console when a `TileLayer` is loaded using one of the OpenStreetMap tile servers (in debug mode)
+</details>
+{% endupdate %}
 
-Additionally, where an appropriate User-Agent header (which identifies your app to the server) is not set - for example, through `TileLayer.userAgentPackageName`, or directly through the tile provider's HTTP headers configuration - a warning will appear in console (in debug mode), advising you to set a UA.
+{% update date="2025-02-02" %}
+## v8.0 <a href="https://github.com/fleaflet/flutter_map/releases/tag/v8.0.0" class="button secondary medium" data-icon="tag">GitHub Release</a>
 
-In future, we may block users which do not set a valid UA identifier for this server.
+<details>
 
-For more information, see [using-openstreetmap-direct.md](../tile-servers/using-openstreetmap-direct.md "mention").
-{% endhint %}
-
-That's already a lot, but it's only scratching the surface. Alongside the community, we've improved our example app, [reduced the size of our demo & package](https://github.com/fleaflet/flutter_map/pull/2056), [added even more customizability and fine-grained control](#user-content-fn-1)[^1] - not even to mention the multiple bug fixes and other performance improvements.
-
-Why not check out the CHANGELOG for the full list of curated changes, and the full commit and contributor listing if you like all the details:
-
-{% embed url="https://pub.dev/packages/flutter_map/changelog" %}
-CHANGELOG
-{% endembed %}
-
-{% embed url="https://github.com/fleaflet/flutter_map/compare/v8.1.1...v8.2.0" %}
-
-{% hint style="info" %}
-For completeness, here were the highlights from v8.0:
+<summary>Highlights from v8</summary>
 
 * Unbounded horizontal scrolling
 * Keyboard controls for map gestures
 * Performance improvements (particularly with `Polygon/lineLayer`)
-{% endhint %}
+
+</details>
+{% endupdate %}
+{% endupdates %}
 
 ## Migration
+
+### To v8.4
+
+{% hint style="success" %}
+v8.4 doesn't contain any API breaking changes, but it does contain deprecations and changes in default output - we suggest preparing for the next breaking release whenever you can
+{% endhint %}
+
+<details>
+
+<summary>Replacement of <code>SimpleAttributionWidget</code> with <code>SimpleAttributionLayer</code></summary>
+
+The new layer appears visually similar to the old widget, but the API is different.
+
+There's two constructors available:
+
+* The default constructor makes no expectation as to the contents of the box, unlike the old widget
+* The `singleLink` constructor is more similar to the old widget and is the closest for migration - but it's normally better to use the default constructor
+
+Other changes include:
+
+* The included `SafeArea` has been removed
+* The background colour now defaults to `MapOptions.backgroundColor` (instead of using the Material `Theme`), and the foreground colour is calculated from this by default
+
+Migration depends on your setup:
+
+* If there was a single link to one source, try the `singleLink` constructor for a speedy migration - it accepts a string of text and an optional callback fired when the text is clicked
+* Otherwise, we recommend using [`Text.rich`](https://api.flutter.dev/flutter/widgets/Text/Text.rich.html) as the child widget in the default constructor to build your attribution message
+
+</details>
+
+<details>
+
+<summary>Replacement of <code>RichAttributionWidget</code> with <code>ExpandableAttributionLayer</code></summary>
+
+The new layer appears visually quite different to the old widget when expanded (but similar when minimised), but behaves similarly. The API is completely different.
+
+The new layer does not use the `SourceAttribution` system. Instead:
+
+* We recommend using [`Text.rich`](https://api.flutter.dev/flutter/widgets/Text/Text.rich.html) in the `expandedBuilder` to build your attribution message - see the [API reference on `expandedBuilder` for an example](https://pub.dev/documentation/flutter_map/latest/flutter_map/ExpandableAttributionLayer/expandedBuilder.html)
+* Logos can be passed to the `adjacentPersistentChild`, or inserted into the map stack manually as normal widgets
+
+Other changes include:
+
+* The included `SafeArea` has been removed
+* The background colour now defaults to `MapOptions.backgroundColor` (instead of using the Material `Theme`), and the foreground colour is calculated from this by default
+
+</details>
+
+<details>
+
+<summary>Deprecation of <code>MapOptions.scrollWheelVelocity</code></summary>
+
+Scroll zooming is now configured through `scrollZoomOptions`, using either `ScrollZoomOptions.smooth()` or `ScrollZoomOptions.snap()`.
+
+</details>
 
 ### To v8.2
 
@@ -163,5 +248,3 @@ Just changing the argument identifier should be enough - we've just restricted t
 This renaming is also persisted throughout the internals.
 
 </details>
-
-[^1]: such as [#2070](https://github.com/fleaflet/flutter_map/pull/2070) & [#2101](https://github.com/fleaflet/flutter_map/pull/2101)

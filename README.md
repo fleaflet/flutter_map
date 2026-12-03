@@ -55,12 +55,12 @@ layout:
 
 ## Code Demo
 
-Setting up a map is simpler than making your lunch-time coffee! It can be accomplished in just under 30 lines and a minute or two to install.
-
-This code snippet demonstrates **everything** you need for a simple map (in under 30 lines!), but of course, FM is capable of much more than just this, and you could find yourself lost in the many options available and possibilities opened!
+Setting up a map is simpler than making your lunch-time coffee! It can be accomplished in under 40 lines and a minute to install. And once you've got the base down, you can delve into all the layers available, or create your own - everything's a widget!
 
 {% code lineNumbers="true" %}
 ```dart
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -74,17 +74,24 @@ Widget build(BuildContext context) {
     children: [
       TileLayer( // Bring your own tiles
         urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', // For demonstration only
-        userAgentPackageName: /*'com.example.app'*/, // Add your app identifier
+        userAgentPackageName: /*'com.example.app'*/, // Add your own app identifier
         // And many more recommended properties!
       ),
-      RichAttributionWidget( // Include a stylish prebuilt attribution widget that meets all requirments
-        attributions: [
-          TextSourceAttribution(
-            'OpenStreetMap contributors',
-            onTap: () => launchUrl(Uri.parse('https://openstreetmap.org/copyright')), // (external)
+      ExpandableAttributionLayer( // Use a prebuilt animated attribution widget
+        expandedBuilder: (context) => Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: 'OpenStreetMap', // Attribute OpenStreetMap as required
+                style: TextStyle(decoration: TextDecoration.underline),
+                recognizer: TapGestureRecognizer()
+                  ..onTap = () => launchUrl(
+                    Uri.parse('https://openstreetmap.org/copyright'),
+                  ),
+              ),
+            ],
           ),
-          // Also add images...
-        ],
+        ),
       ),
     ],
   );
@@ -93,7 +100,7 @@ Widget build(BuildContext context) {
 {% endcode %}
 
 {% hint style="warning" %}
-This map uses the OpenStreetMap public tile servers, which are NOT free to use by everyone.
+This map uses the OpenStreetMap public tile servers, which are NOT free to use by everyone. See [using-openstreetmap-direct.md](tile-servers/using-openstreetmap-direct.md "mention").
 {% endhint %}
 
 ## Get Help
