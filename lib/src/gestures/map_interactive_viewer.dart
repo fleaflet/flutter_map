@@ -54,6 +54,9 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
     with TickerProviderStateMixin {
   static const int _kMinFlingVelocity = 800;
 
+  static final _nonTouchDevices = PointerDeviceKind.values.toSet()
+    ..remove(PointerDeviceKind.touch);
+
   /// The maximum delay between to taps to be counted as a double tap.
   static const doubleTapDelay = Duration(milliseconds: 250);
 
@@ -62,6 +65,7 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
   late Map<Type, GestureRecognizerFactory> _gestures;
 
   bool _dragMode = false;
+  bool _cooperativeTouch = false;
   int _gestureWinner = MultiFingerGesture.none;
   int _pointerCounter = 0;
   PointerDeviceKind? _lastPointerKind;
@@ -131,6 +135,8 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
   MapCamera get _camera => widget.controller.camera;
   MapOptions get _options => widget.controller.options;
   InteractionOptions get _interactionOptions => _options.interactionOptions;
+  Set<PointerDeviceKind>? get _dragDevices =>
+      _interactionOptions.cooperativeGestures ? _nonTouchDevices : null;
 
   @override
   void initState() {
@@ -324,6 +330,7 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
               (recognizer) {
                 recognizer
                   ..gestureSettings = gestureSettings
+                  ..supportedDevices = _dragDevices
                   ..team ??= _gestureArenaTeam
                   ..onUpdate = (details) {
                     // Absorbing vertical drags
@@ -339,19 +346,20 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
             ) {
               recognizer
                 ..gestureSettings = gestureSettings
+                ..supportedDevices = _dragDevices
                 ..team ??= _gestureArenaTeam
                 ..onUpdate = (details) {
                   // Absorbing horizontal drags
                 };
             }),
-      ScaleGestureRecognizer:
-          GestureRecognizerFactoryWithHandlers<ScaleGestureRecognizer>(
-            () => ScaleGestureRecognizer(debugOwner: this),
+      _MapScaleGestureRecognizer:
+          GestureRecognizerFactoryWithHandlers<_MapScaleGestureRecognizer>(
+            () => _MapScaleGestureRecognizer(this),
             (recognizer) {
               recognizer
-                ..onStart = _handleScaleStart
-                ..onUpdate = _handleScaleUpdate
-                ..onEnd = _handleScaleEnd
+                ..gestureSettings = _interactionOptions.cooperativeGestures
+                    ? gestureSettings
+                    : null
                 ..team ??= _gestureArenaTeam;
               _gestureArenaTeam.captain = recognizer;
             },
@@ -399,6 +407,13 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
     );
   }
 
+  bool _isCooperativeTouch(PointerDeviceKind? kind) =>
+      _interactionOptions.cooperativeGestures &&
+      kind == PointerDeviceKind.touch;
+
+  bool _useCursorRotation(PointerEvent event) =>
+      _ckrTriggered.value && !_isCooperativeTouch(event.kind);
+
   void _onPointerDown(PointerDownEvent event) {
     if (_isDoubleTapDragDown(event)) {
       _doubleTapDragPointer = event.pointer;
@@ -417,7 +432,7 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
     ++_pointerCounter;
     _lastPointerKind = event.kind;
 
-    if (_ckrTriggered.value) {
+    if (_useCursorRotation(event)) {
       _ckrInitialDegrees = _camera.rotation;
       _ckrClickDegrees = getCursorRotationDegrees(event.localPosition);
       widget.controller.rotateStarted(MapEventSource.cursorKeyboardRotation);
@@ -434,7 +449,7 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
     if (event.pointer == _doubleTapDragPointer) _resetDoubleTapHold();
 
     if (_interactionOptions.cursorKeyboardRotationOptions.setNorthOnClick &&
-        _ckrTriggered.value &&
+        _useCursorRotation(event) &&
         _ckrInitialDegrees == _camera.rotation) {
       widget.controller.rotateRaw(
         getCursorRotationDegrees(event.localPosition),
@@ -472,7 +487,7 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
       final latLng = _camera.offsetToCrs(event.localPosition);
       _options.onPointerMove!(event, latLng);
     }
-    if (!_ckrTriggered.value) return;
+    if (!_useCursorRotation(event)) return;
 
     final baseSetNorth =
         getCursorRotationDegrees(event.localPosition) - _ckrClickDegrees;
@@ -492,21 +507,32 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
     }
   }
 
-  void _onPointerSignal(PointerSignalEvent pointerSignal) {
-    // Handle mouse scroll events if the enableScrollWheel parameter is enabled
-    if (pointerSignal is PointerScrollEvent &&
-        InteractiveFlag.hasScrollWheelZoom(_interactionOptions.flags) &&
-        pointerSignal.scrollDelta.dy != 0) {
-      // Prevent scrolling of parent/child widgets simultaneously. See
-      // [PointerSignalResolver] documentation for more information.
-      GestureBinding.instance.pointerSignalResolver.register(pointerSignal, (
-        pointerSignal,
-      ) {
-        _closeFlingAnimationController(MapEventSource.scrollWheel);
-        _closeDoubleTapController(MapEventSource.scrollWheel);
-        _scrollZoomHandler.onPointerSignal(pointerSignal as PointerScrollEvent);
-      });
+  void _onPointerSignal(PointerSignalEvent event) {
+    final options = _interactionOptions;
+    if (!InteractiveFlag.hasScrollWheelZoom(options.flags)) return;
+    if (options.cooperativeGestures &&
+        !HardwareKeyboard.instance.isControlPressed &&
+        !HardwareKeyboard.instance.isMetaPressed) {
+      return;
     }
+
+    final delta = switch (event) {
+      PointerScrollEvent() => event.scrollDelta.dy,
+      PointerScaleEvent() when options.cooperativeGestures =>
+        ScrollZoomHandler.deltaFromScale(
+          event.scale,
+          View.of(context).devicePixelRatio,
+        ),
+      _ => 0.0,
+    };
+    if (delta == 0) return;
+
+    // Only register signals we handle so a parent scrollable can take the rest.
+    GestureBinding.instance.pointerSignalResolver.register(event, (signal) {
+      _closeFlingAnimationController(MapEventSource.scrollWheel);
+      _closeDoubleTapController(MapEventSource.scrollWheel);
+      _scrollZoomHandler.onScroll(signal.localPosition, delta);
+    });
   }
 
   int _getMultiFingerGestureFlags(InteractionOptions interactionOptions) {
@@ -559,8 +585,9 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
     }
   }
 
-  void _handleScaleStart(ScaleStartDetails details) {
+  void _handleScaleStart(ScaleStartDetails details, PointerMoveEvent? move) {
     _dragMode = _pointerCounter == 1;
+    _cooperativeTouch = _isCooperativeTouch(details.kind);
 
     // This is not always emitted publicly - see #1939!
     final eventSource = _dragMode
@@ -573,8 +600,13 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
 
     _mapZoomStart = _camera.zoom;
     _mapCenterStart = _camera.center;
-    _focalStartLocal = _lastFocalLocal = _prevFocalLocal =
-        details.localFocalPoint;
+    // A rejoined pinch can start on the first move. The span already uses
+    // the down positions, so anchor the focal point to those positions too.
+    _focalStartLocal = move == null
+        ? details.localFocalPoint
+        : details.localFocalPoint -
+              move.localDelta / details.pointerCount.toDouble();
+    _lastFocalLocal = _prevFocalLocal = _focalStartLocal;
     _focalStartLatLng = _camera.offsetToCrs(_focalStartLocal);
 
     _dragStarted = false;
@@ -610,7 +642,8 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
   }
 
   void _handleScaleDragUpdate(ScaleUpdateDetails details) {
-    if (_ckrTriggered.value) return;
+    // After a pinch, keep tracking the remaining finger for a new pinch.
+    if (_ckrTriggered.value || _cooperativeTouch) return;
 
     if (InteractiveFlag.hasDrag(_interactionOptions.flags)) {
       if (!_dragStarted) {
@@ -742,7 +775,10 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
       zoomAfterPinchZoom,
     );
     final zoomDifference = oldFocalPt - newFocalPt;
-    final moveDifference = _rotateOffset(_focalStartLocal - _lastFocalLocal);
+    final focalPoint = _cooperativeTouch
+        ? details.localFocalPoint
+        : _lastFocalLocal;
+    final moveDifference = _rotateOffset(_focalStartLocal - focalPoint);
 
     final newCenterPt = oldCenterPt + zoomDifference + moveDifference;
     return _camera.unprojectAtZoom(newCenterPt, zoomAfterPinchZoom);
@@ -830,8 +866,9 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
       widget.controller.moveEnded(eventSource);
     }
 
-    // Prevent pan fling if rotation via keyboard/pointer is in progress
-    if (_ckrTriggered.value) return;
+    // Lifting one finger ends a pinch. Neither that transition nor moving
+    // the remaining finger should fling the map.
+    if (_ckrTriggered.value || _cooperativeTouch) return;
 
     final hasFling = InteractiveFlag.hasFlingAnimation(
       _interactionOptions.flags,
@@ -1524,6 +1561,61 @@ class MapInteractiveViewerState extends State<MapInteractiveViewer>
     }
 
     return offset;
+  }
+}
+
+class _MapScaleGestureRecognizer extends ScaleGestureRecognizer {
+  _MapScaleGestureRecognizer(this._viewer) : super(debugOwner: _viewer) {
+    onStart = (details) => _viewer._handleScaleStart(details, _multiTouchMove);
+    onUpdate = _viewer._handleScaleUpdate;
+    onEnd = _viewer._handleScaleEnd;
+  }
+
+  final MapInteractiveViewerState _viewer;
+  Offset? _singleTouchStart;
+  PointerMoveEvent? _multiTouchMove;
+
+  @override
+  void handleEvent(PointerEvent event) {
+    if (!_viewer._isCooperativeTouch(event.kind)) {
+      super.handleEvent(event);
+      return;
+    }
+
+    if (event is PointerDownEvent) {
+      super.handleEvent(event);
+      _singleTouchStart = pointerCount == 1 ? event.position : null;
+      // A parent that already won the first touch has removed it from this
+      // recognizer. Only claim both arenas if we still track both fingers.
+      if (pointerCount == 2) {
+        resolve(
+          InteractiveFlag.hasMultiFinger(_viewer._interactionOptions.flags)
+              ? GestureDisposition.accepted
+              : GestureDisposition.rejected,
+        );
+      }
+      return;
+    }
+
+    final start = _singleTouchStart;
+    if (event is PointerMoveEvent &&
+        start != null &&
+        (event.position - start).distance >
+            computeHitSlop(event.kind, gestureSettings)) {
+      // Decide at drag slop, before a parent drag can beat double-tap zoom
+      // or a large first move can let Scale claim an ordinary swipe.
+      _singleTouchStart = null;
+      if (_viewer._doubleTapDragPointer != event.pointer) {
+        resolve(GestureDisposition.rejected);
+        return;
+      }
+      resolve(GestureDisposition.accepted);
+    }
+    if (event is PointerMoveEvent && pointerCount > 1) {
+      _multiTouchMove = event;
+    }
+    super.handleEvent(event);
+    _multiTouchMove = null;
   }
 }
 

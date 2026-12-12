@@ -18,6 +18,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -162,12 +163,20 @@ class ScrollZoomHandler {
     _ticker = null;
   }
 
-  /// Handle a pointer scroll event.
-  void onPointerSignal(PointerScrollEvent event) {
-    final interactionOptions = _options.interactionOptions;
+  /// Flutter Web encodes Control-wheel as exp(-physicalDelta / 200).
+  /// Regular scroll events have already been converted to logical pixels.
+  static double deltaFromScale(double scale, double devicePixelRatio) {
+    final delta =
+        -math.log(scale) * kDefaultMouseScrollToScaleFactor / devicePixelRatio;
+    // Preserve exact wheel ticks across the exp/log round trip so smooth
+    // zoom doesn't delay them for trackpad detection.
+    final tick = (delta / _wheelZoomDelta).roundToDouble() * _wheelZoomDelta;
+    return (delta - tick).abs() < precisionErrorTolerance ? tick : delta;
+  }
 
-    if (!InteractiveFlag.hasScrollWheelZoom(interactionOptions.flags)) return;
-    if (event.scrollDelta.dy == 0) return;
+  /// Zoom around [position] in map-local coordinates by a vertical scroll delta.
+  void onScroll(Offset position, double delta) {
+    final interactionOptions = _options.interactionOptions;
 
     // During the transition period to avoid unexpected changes for most
     // end-users:
@@ -181,29 +190,33 @@ class ScrollZoomHandler {
         interactionOptions.scrollZoomOptions ==
             const ScrollZoomOptions.smooth()) {
       return _doSnapZoom(
-        event,
+        position,
+        delta,
         SnapScrollZoomOptions(zoomRate: interactionOptions.scrollWheelVelocity),
       );
     }
 
     switch (interactionOptions.scrollZoomOptions) {
       case final SmoothScrollZoomOptions o:
-        _doSmoothZoom(event, o);
+        _doSmoothZoom(position, delta, o);
       case final SnapScrollZoomOptions o:
-        _doSnapZoom(event, o);
+        _doSnapZoom(position, delta, o);
     }
   }
 
   /// Snap zoom: apply zoom change immediately.
   void _doSnapZoom(
-    PointerScrollEvent event,
+    Offset position,
+    double delta,
     SnapScrollZoomOptions zoomOptions,
   ) {
     final minZoom = _options.minZoom ?? 0.0;
     final maxZoom = _options.maxZoom ?? double.infinity;
-    final newZoom = (_camera.zoom - event.scrollDelta.dy * zoomOptions.zoomRate)
-        .clamp(minZoom, maxZoom);
-    final newCenter = _camera.focusedZoomCenter(event.localPosition, newZoom);
+    final newZoom = (_camera.zoom - delta * zoomOptions.zoomRate).clamp(
+      minZoom,
+      maxZoom,
+    );
+    final newCenter = _camera.focusedZoomCenter(position, newZoom);
     _controller.moveRaw(
       newCenter,
       newZoom,
@@ -216,20 +229,20 @@ class ScrollZoomHandler {
 
   /// Smooth zoom: accumulate delta and animate.
   void _doSmoothZoom(
-    PointerScrollEvent event,
+    Offset position,
+    double value,
     SmoothScrollZoomOptions zoomOptions,
   ) {
-    final value = event.scrollDelta.dy;
     final currentTime = currentTimestamp().millisecondsSinceEpoch;
     final timeDelta = currentTime - _lastWheelEventTime;
 
     _lastWheelEventTime = currentTime;
-    _cursorPosition = event.localPosition;
+    _cursorPosition = position;
 
-    if (value != 0 && (value % _wheelZoomDelta) == 0) {
+    if (value % _wheelZoomDelta == 0) {
       // This one is definitely a mouse wheel event.
       _type = _ScrollType.wheel;
-    } else if (value != 0 && value.abs() < 4) {
+    } else if (value.abs() < 4) {
       // This one is definitely a trackpad event because it is so small.
       _type = _ScrollType.trackpad;
       if (_timeout != null) {
@@ -242,7 +255,7 @@ class ScrollZoomHandler {
       // events arrive (which would indicate trackpad).
       _type = null;
       _lastValue = value;
-      _pendingEventPosition = event.localPosition;
+      _pendingEventPosition = position;
       _timeout = Timer(const Duration(milliseconds: 40), () {
         _timeout = null;
         _type = _ScrollType.wheel;
