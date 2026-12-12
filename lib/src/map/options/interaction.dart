@@ -8,6 +8,20 @@ class InteractionOptions {
   /// See [InteractiveFlag] for custom settings
   final int flags;
 
+  /// Let a surrounding scrollable handle one-finger swipes and scroll wheels.
+  ///
+  /// Place both fingers on the map before dragging to pan or pinch. Once a
+  /// one-finger swipe starts, adding a second finger won't take it over.
+  /// Lifting a finger stops the pan without starting a fling.
+  ///
+  /// Hold Control or Meta (Command) to zoom with the scroll wheel. This also
+  /// applies to trackpads that send scroll events. Mouse dragging, double-tap
+  /// drag zoom and native trackpad pan/zoom gestures remain available.
+  /// The corresponding gestures must still be enabled in [flags].
+  ///
+  /// Defaults to `false`.
+  final bool cooperativeGestures;
+
   /// Prints multi finger gesture winner Helps to fine adjust
   /// [rotationThreshold] and [pinchZoomThreshold] and [pinchMoveThreshold]
   /// Note: only takes effect if [enableMultiFingerGestureRace] is true
@@ -161,6 +175,7 @@ class InteractionOptions {
   /// in [MapOptions.interactionOptions].
   const InteractionOptions({
     this.flags = InteractiveFlag.all,
+    this.cooperativeGestures = false,
     this.debugMultiFingerGestureWinner = false,
     this.enableMultiFingerGestureRace = false,
     this.rotationThreshold = 20.0,
@@ -212,6 +227,7 @@ class InteractionOptions {
   bool operator ==(Object other) =>
       other is InteractionOptions &&
       flags == other.flags &&
+      cooperativeGestures == other.cooperativeGestures &&
       debugMultiFingerGestureWinner == other.debugMultiFingerGestureWinner &&
       enableMultiFingerGestureRace == other.enableMultiFingerGestureRace &&
       rotationThreshold == other.rotationThreshold &&
@@ -232,6 +248,7 @@ class InteractionOptions {
   @override
   int get hashCode => Object.hash(
     flags,
+    cooperativeGestures,
     debugMultiFingerGestureWinner,
     enableMultiFingerGestureRace,
     rotationThreshold,
